@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intuicion del viraje horizontal uniforme</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Tema 6 · Mec&aacute;nica de Vuelo y Operaciones de Vuelo</p>
+      <h1>Explorador del viraje horizontal uniforme</h1>
+      <p class="lede">
+        Una herramienta para relacionar de forma visual la geometria del viraje con
+        sus actuaciones y con los limites estructurales, aerodinamicos y de empuje.
+      </p>
+    </div>
+    <div class="hero-card">
+      <div class="hero-card-label">Idea clave</div>
+      <p>
+        La curva <strong>T = D</strong> no dice que el avion no pueda inclinarse mas,
+        sino que por encima de esa envolvente el viraje ya no puede mantenerse con
+        <strong>V constante</strong>: la resistencia requerida supera al empuje disponible.
+      </p>
+    </div>
+  </header>
+
+  <section class="sticky-toolbar panel">
+    <div class="sticky-toolbar-inner">
+      <div class="toolbar-mode">
+        <span>Modo</span>
+        <div class="mode-toggle">
+          <button type="button" class="mode-button is-active" data-explorer-mode="bank">V y &mu;</button>
+          <button type="button" class="mode-button" data-explorer-mode="zconst">T / z cte</button>
+        </div>
+      </div>
+      <label class="toolbar-field toolbar-select">
+        <span>Preset</span>
+        <select id="presetSelectSticky"></select>
+      </label>
+      <label class="toolbar-field toolbar-range">
+        <span>Velocidad V <strong id="speedValueSticky"></strong></span>
+        <input id="speedSliderSticky" type="range" min="40" max="280" step="1" value="120">
+      </label>
+      <label class="toolbar-field toolbar-range mode-bank-only">
+        <span>Alabeo &mu; <strong id="bankValueSticky"></strong></span>
+        <input id="bankSliderSticky" type="range" min="0" max="75" step="0.5" value="30">
+      </label>
+      <label class="toolbar-field toolbar-range mode-zconst-only is-hidden">
+        <span>Parametro z <strong id="zValueSticky"></strong></span>
+        <input id="zSliderSticky" type="range" min="0.5" max="18" step="0.05" value="2">
+      </label>
+    </div>
+  </section>
+
+  <main class="layout">
+    <aside class="panel controls">
+      <section>
+        <h2>Escenario</h2>
+        <div class="field">
+          <span>Modo de estudio</span>
+          <div class="mode-toggle">
+            <button type="button" class="mode-button is-active" data-explorer-mode="bank">V y &mu;</button>
+            <button type="button" class="mode-button" data-explorer-mode="zconst">T / z cte</button>
+          </div>
+        </div>
+        <label class="field">
+          <span>Preset de avion</span>
+          <select id="presetSelect"></select>
+        </label>
+      </section>
+
+      <section>
+        <h2>Estado del viraje</h2>
+        <label class="field">
+          <span>Velocidad V <strong id="speedValue"></strong></span>
+          <input id="speedSlider" type="range" min="40" max="280" step="1" value="120">
+        </label>
+        <label class="field mode-bank-only">
+          <span>Alabeo &mu; <strong id="bankValue"></strong></span>
+          <input id="bankSlider" type="range" min="0" max="75" step="0.5" value="30">
+        </label>
+        <label class="field mode-zconst-only is-hidden">
+          <span>Parametro z <strong id="zValue"></strong></span>
+          <input id="zSlider" type="range" min="0.5" max="18" step="0.05" value="2">
+        </label>
+        <p class="hint mode-zconst-only is-hidden">
+          En este modo se fija <strong>T</strong> mediante <strong>z = T E<sub>max</sub> / W</strong>,
+          y la variable libre es la velocidad.
+        </p>
+      </section>
+
+      <section>
+        <h2>Parametros del avion</h2>
+        <div class="field-grid">
+          <label class="field compact">
+            <span>Peso W [N]</span>
+            <input id="weightInput" type="number" min="1000" step="1000">
+          </label>
+          <label class="field compact">
+            <span>Superficie S [m^2]</span>
+            <input id="surfaceInput" type="number" min="1" step="0.1">
+          </label>
+          <label class="field compact">
+            <span>rho [kg/m^3]</span>
+            <input id="rhoInput" type="number" min="0.1" max="1.4" step="0.01">
+          </label>
+          <label class="field compact">
+            <span>C_D0 [-]</span>
+            <input id="cd0Input" type="number" min="0.001" step="0.001">
+          </label>
+          <label class="field compact">
+            <span>k [-]</span>
+            <input id="kInput" type="number" min="0.001" step="0.001">
+          </label>
+          <label class="field compact">
+            <span>C_L,max [-]</span>
+            <input id="clMaxInput" type="number" min="0.2" step="0.05">
+          </label>
+          <label class="field compact">
+            <span>T disponible [N]</span>
+            <input id="thrustInput" type="number" min="0" step="1000">
+          </label>
+          <label class="field compact">
+            <span>n_lim [-]</span>
+            <input id="nLimInput" type="number" min="1" step="0.1">
+          </label>
+        </div>
+        <p class="hint">Todos los calculos usan el modelo del tema: D = D_parasita + D_inducida.</p>
+      </section>
+
+      <section class="status-box">
+        <h2>Diagnostico</h2>
+        <div id="statusBadge" class="status-pill">Calculando...</div>
+        <p id="statusText" class="status-text"></p>
+        <p id="limitText" class="hint"></p>
+      </section>
+    </aside>
+
+    <section class="content">
+      <section class="metrics-grid">
+        <article class="metric-card">
+          <div class="metric-label">Factor de carga</div>
+          <div id="nMetric" class="metric-value"></div>
+          <div class="metric-note">n = 1 / cos &mu;</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">Velocidad de giro</div>
+          <div id="rateMetric" class="metric-value"></div>
+          <div class="metric-note">&chi;&#775; = g tan &mu; / V</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">Radio de giro</div>
+          <div id="radiusMetric" class="metric-value"></div>
+          <div class="metric-note">R = V<sup>2</sup> / (g tan &mu;)</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">C_L requerido</div>
+          <div id="clMetric" class="metric-value"></div>
+          <div class="metric-note">C_L = 2 n W / (&rho; V<sup>2</sup> S)</div>
+        </article>
+        <article class="metric-card">
+          <div id="dragMetricLabel" class="metric-label">Resistencia requerida</div>
+          <div id="dragMetric" class="metric-value"></div>
+          <div id="dragMetricNote" class="metric-note">D(V,n) para viraje sostenido</div>
+        </article>
+        <article class="metric-card">
+          <div id="marginMetricLabel" class="metric-label">Margen de empuje</div>
+          <div id="marginMetric" class="metric-value"></div>
+          <div id="marginMetricNote" class="metric-note">T_disponible - D</div>
+        </article>
+      </section>
+
+      <section class="viz-grid">
+        <article class="panel canvas-panel">
+          <div class="panel-head">
+            <h2>Figura fisica del viraje</h2>
+            <p>Equilibrio entre peso y sustentacion inclinada.</p>
+          </div>
+          <canvas id="forcesCanvas" width="760" height="420"></canvas>
+        </article>
+
+        <article class="panel canvas-panel">
+          <div class="panel-head">
+            <h2>Trayectoria en el plano x-y</h2>
+            <p>Animacion de la trayectoria circular del viraje uniforme.</p>
+          </div>
+          <canvas id="trajectoryCanvas" width="760" height="420"></canvas>
+        </article>
+
+        <article class="panel canvas-panel wide chart-panel">
+          <div class="panel-head">
+            <h2>Diagrama de actuaciones y envolvente</h2>
+            <p>
+              Region sombreada = virajes sostenidos posibles. Puedes alternar entre el
+              plano <strong>V-n</strong> y el plano <strong>V-&chi;&#775;</strong>.
+            </p>
+            <div class="chart-toolbar">
+              <div class="chart-toggle">
+                <button type="button" class="chart-button is-active" data-chart-mode="vn">Plano V-n</button>
+                <button type="button" class="chart-button" data-chart-mode="vrate">Plano V-&chi;&#775;</button>
+              </div>
+            </div>
+            <p id="chartModeHelp" class="chart-mode-help">
+              En esta vista se ve directamente que, a cada velocidad, existe un n maximo sostenible.
+            </p>
+          </div>
+          <canvas id="envelopeCanvas" width="820" height="250"></canvas>
+          <div class="legend">
+            <span><i class="legend-swatch feasible"></i> Region realizable</span>
+            <span><i class="legend-swatch thrust"></i> Limite T = D</span>
+            <span class="mode-bank-only"><i class="legend-swatch current-thrust"></i> Curva D = D actual</span>
+            <span><i class="legend-swatch cl"></i> Limite C_L,max</span>
+            <span><i class="legend-swatch family-cl-vn"></i> Curvas C_L = cte</span>
+            <span><i class="legend-swatch struct"></i> Limite n_lim</span>
+            <span><i class="legend-swatch family-chi"></i> Curvas &chi;&#775; = cte</span>
+            <span><i class="legend-swatch family-r-vn"></i> Curvas R = cte</span>
+            <span><i class="legend-swatch family-n"></i> Curvas n = cte</span>
+            <span><i class="legend-swatch family-r"></i> Curvas R = cte</span>
+            <span class="mode-zconst-only is-hidden"><i class="legend-swatch optimum"></i> Optimos para z cte</span>
+            <span><i class="legend-swatch point"></i> Punto actual</span>
+          </div>
+        </article>
+
+        <article class="panel explanation-panel wide">
+          <h2>Como leer la envolvente T = D</h2>
+          <div class="formula-card">
+            <p class="formula-title">Modelo usado para el viraje uniforme</p>
+            <p id="dragFormula" class="formula-main"></p>
+            <p id="dragFormulaDetail" class="formula-detail"></p>
+          </div>
+          <div id="envelopeExplanation" class="explanation-body"></div>
+          <div class="mini-chart-grid mode-bank-only">
+            <section class="mini-chart-card" id="dragVsSpeedCard">
+              <h3>D frente a V con n actual</h3>
+              <p>Se muestran D total, D parasita, D inducida y la recta de empuje disponible para el n actual.</p>
+              <canvas id="dragVsSpeedCanvas" width="420" height="220"></canvas>
+            </section>
+            <section class="mini-chart-card" id="dragVsLoadCard">
+              <h3>D frente a n con V actual</h3>
+              <p>Dependencia con el factor de carga a velocidad fija, que es la clave de la envolvente.</p>
+              <canvas id="dragVsLoadCanvas" width="420" height="220"></canvas>
+            </section>
+          </div>
+          <div class="mini-chart-grid mode-zconst-only is-hidden">
+            <section class="mini-chart-card">
+              <h3>n frente a V con z cte</h3>
+              <p>El punto actual se mueve sobre la curva y se marca el maximo teorico de n.</p>
+              <canvas id="nVsSpeedCanvas" width="420" height="220"></canvas>
+            </section>
+            <section class="mini-chart-card">
+              <h3>&chi;&#775; frente a V con z cte</h3>
+              <p>Se comprueba visualmente que la maxima velocidad de giro ocurre en V = V_R.</p>
+              <canvas id="rateVsSpeedCanvas" width="420" height="220"></canvas>
+            </section>
+            <section class="mini-chart-card">
+              <h3>R frente a V con z cte</h3>
+              <p>Se ve donde aparece el radio minimo y como cambia al variar z.</p>
+              <canvas id="radiusVsSpeedCanvas" width="420" height="220"></canvas>
+            </section>
+          </div>
+        </article>
+
+        <article class="panel canvas-panel wide">
+          <div class="panel-head">
+            <h2>Superficie 3D de D(V,n)</h2>
+            <p>
+              Vista espacial de la resistencia requerida. Se muestran la superficie
+              <strong>D(V,n)</strong>, el punto actual, el corte a <strong>V = cte</strong>,
+              el corte a <strong>n = cte</strong> y un plano horizontal
+              <strong>D actual = cte</strong>.
+            </p>
+            <div class="chart-toolbar">
+              <div class="chart-toggle">
+                <button type="button" class="chart-button is-active" data-surface-z-scale="speed">Escala z = D(V)</button>
+                <button type="button" class="chart-button" data-surface-z-scale="load">Escala z = D(n)</button>
+              </div>
+            </div>
+          </div>
+          <canvas id="dragSurfaceCanvas" width="980" height="420"></canvas>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
